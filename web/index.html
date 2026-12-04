@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Analytics workspace</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <aside>
+      <strong id="brand">Analytics</strong>
+      <nav id="reports" aria-label="Reports"></nav>
+    </aside>
+    <main>
+      <header>
+        <h1>Analytics workspace</h1>
+        <p id="intro"></p>
+      </header>
+      <form id="filters">
+        <label
+          >Source<select id="mode">
+            <option value="preview">Synthetic preview</option>
+            <option value="live">Connected data</option>
+          </select></label
+        >
+        <details id="scope">
+          <summary>Groups</summary>
+          <div id="entities"></div>
+        </details>
+        <label>From<input type="date" id="start" /></label
+        ><label>Through<input type="date" id="end" /></label>
+        <button type="reset">Reset filters</button>
+      </form>
+      <p role="status" id="status"></p>
+      <div id="cards"></div>
+      <section id="report" hidden>
+        <header class="heading">
+          <h2></h2>
+          <a id="download">Download CSV</a>
+        </header>
+        <p id="basis"></p>
+        <div id="chart"></div>
+        <div class="scroll"><table id="data"></table></div>
+        <details id="lineage">
+          <summary>Metric definition and source</summary>
+          <p></p>
+        </details>
+      </section>
+      <section id="detail" hidden>
+        <header class="heading">
+          <h2>Source observations</h2>
+          <button id="close" type="button">Close</button>
+        </header>
+        <p></p>
+        <div class="scroll"><table></table></div>
+      </section>
+      <section id="admin" hidden>
+        <details>
+          <summary>Administration</summary>
+          <label
+            >Time display<select id="clock">
+              <option value="12h">12-hour</option>
+              <option value="24h">24-hour</option>
+            </select></label
+          >
+          <button type="button" id="usage">Recent activity</button>
+          <div class="scroll"><table></table></div>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>

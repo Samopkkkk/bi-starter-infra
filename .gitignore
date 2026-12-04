@@ -1,0 +1,9 @@
+node_modules/
+generated/
+.state/
+*.tgz
+.env*
+.DS_Store
+*.sqlite
+*.sqlite-*
+*.db

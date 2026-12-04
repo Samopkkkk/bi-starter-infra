@@ -1,0 +1,39 @@
+{
+  "name": "bi-starter-infra",
+  "version": "2.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./src/service.js",
+    "./http": "./src/http.js",
+    "./project": "./src/project.js"
+  },
+  "scripts": {
+    "create": "node bin/bi.js create",
+    "start": "node bin/bi.js start",
+    "bi": "node bin/bi.js",
+    "guide": "node bin/bi.js guide",
+    "test": "node --test"
+  },
+  "description": "Generate a standalone local BI dashboard or embed its SQLite-backed reporting API.",
+  "license": "MIT",
+  "bin": {
+    "bi-starter": "./bin/bi.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "packs",
+    "web",
+    "templates",
+    "test",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samopkkkk/bi-starter-infra.git"
+  }
+}

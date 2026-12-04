@@ -1,0 +1,13 @@
+:root {
+  --foreground: #192923;
+  --secondary: #f3f6f4;
+  --card: #ffffff;
+  --muted-foreground: #506259;
+  --border: #d8e0db;
+  --radius: .65rem;
+  --chart-1: #9d472e;
+  --chart-2: #326987;
+  --chart-3: #165946;
+  --chart-4: #795921;
+  --chart-5: #764d83;
+}

@@ -1,0 +1,246 @@
+@import url("./theme.css");
+
+:root {
+  --brand-color: var(--chart-3);
+  --bg: var(--secondary);
+
+  --ink: var(--foreground);
+  --text-muted: var(--muted-foreground);
+
+  font:
+    15px/1.5 "Inter",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  padding: 2rem 1rem;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+}
+#brand {
+  display: block;
+  color: var(--brand-color);
+  font-size: 1.2rem;
+  margin: 0 0.6rem 1.5rem;
+}
+nav {
+  display: grid;
+  gap: 0.25rem;
+}
+button,
+select,
+input,
+summary {
+  font: inherit;
+}
+button,
+select,
+input {
+  color: inherit;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.45rem 0.65rem;
+}
+button,
+summary,
+select,
+a {
+  cursor: pointer;
+}
+nav button {
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0.5rem 0.7rem;
+}
+nav button[aria-pressed="true"] {
+  background: var(--bg);
+  box-shadow: inset 3px 0 var(--brand-color);
+  font-weight: 650;
+}
+:focus-visible {
+  outline: 3px solid var(--brand-color);
+  outline-offset: 2px;
+}
+main {
+  width: min(100%, 85rem);
+  padding: clamp(1rem, 4vw, 3.5rem);
+  margin: 0 auto;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(2rem, 4vw, 3.3rem);
+  letter-spacing: -0.045em;
+}
+h2 {
+  font-size: 1.35rem;
+}
+#intro,
+#status,
+#basis,
+small {
+  color: var(--text-muted);
+}
+form {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 2rem 0 1rem;
+}
+label {
+  display: grid;
+  gap: 0.3rem;
+}
+#scope {
+  position: relative;
+}
+#scope summary {
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 6px;
+}
+#entities {
+  position: absolute;
+  z-index: 1;
+  background: white;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  min-width: 12rem;
+  max-height: 15rem;
+  overflow: auto;
+}
+#entities label {
+  display: flex;
+  align-items: center;
+}
+#cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.2rem 0;
+}
+article,
+section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+}
+article > * {
+  display: block;
+}
+article strong {
+  font-size: 2rem;
+  color: var(--brand-color);
+  font-variant-numeric: tabular-nums;
+}
+section {
+  margin: 1rem 0;
+}
+.heading,
+.axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+a {
+  color: var(--brand-color);
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+details {
+  margin-top: 0.7rem;
+}
+figure {
+  margin: 1rem 0;
+}
+svg {
+  width: 100%;
+  max-height: 12rem;
+}
+figcaption {
+  display: flex;
+  gap: 1rem;
+}
+.rank {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) 2fr 4rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+meter {
+  width: 100%;
+  accent-color: var(--brand-color);
+}
+#lineage p {
+  max-width: 65rem;
+  margin-top: 0.5rem;
+}
+#admin label {
+  max-width: 12rem;
+  margin: 1rem 0;
+}
+@media (max-width: 720px) {
+  body {
+    display: block;
+  }
+  aside {
+    padding: 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  #brand {
+    margin: 0 0 0.6rem;
+  }
+  nav {
+    display: flex;
+    overflow-x: auto;
+  }
+  nav button {
+    white-space: nowrap;
+  }
+  .heading {
+    align-items: start;
+  }
+  form {
+    gap: 0.5rem;
+  }
+  section {
+    padding: 0.8rem;
+  }
+}

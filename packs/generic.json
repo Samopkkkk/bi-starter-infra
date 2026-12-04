@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "generic",
+  "version": 1,
+  "entityLabel": "Group",
+  "metrics": [
+    {
+      "id": "activity",
+      "label": "Activity",
+      "unit": "events",
+      "aggregate": "sum"
+    }
+  ],
+  "views": [
+    {
+      "id": "summary",
+      "label": "Activity by group",
+      "metric": "activity",
+      "grain": "entity"
+    },
+    {
+      "id": "trend",
+      "label": "Daily activity",
+      "metric": "activity",
+      "grain": "day"
+    }
+  ],
+  "mapping": {
+    "entity": "group",
+    "timestamp": "observed_at",
+    "measures": { "activity": "value" }
+  },
+  "sample": [
+    { "group": "A", "observed_at": "2026-01-05T10:00:00Z", "value": 12 },
+    { "group": "A", "observed_at": "2026-01-06T10:00:00Z", "value": 8 },
+    { "group": "B", "observed_at": "2026-01-06T10:00:00Z", "value": 15 }
+  ]
+}
