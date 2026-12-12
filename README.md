@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [MIT license](LICENSE)
 
-A local dashboard generator and embeddable reporting API for Node.js 24+. Create a standalone project, import your own numeric observations and explore them by group or date. Node provides the HTTP server and SQLite driver.
+Build a local dashboard from a name and description. Profile JSON records and OpenAPI documents offline, map your own measurements, then compare groups or dates. The generator and each standalone workspace use Node.js 24+ with built-in HTTP and SQLite. No runtime dependencies or cloud account are required.
 
 ## Quick start
 
@@ -15,6 +15,20 @@ npm start
 ```
 
 Open the local URL printed by the service. The synthetic preview contains three readings. In the summary, Group A totals 20 and Group B totals 15. Select a date range to apply it to the chart, table and CSV.
+
+## Analyze a new source with an agent
+
+Start with the [data and API analysis workflow](docs/analysis.md). In the source checkout or generated project, run these commands on **authorized local JSON files**. The first example works with the bundled sample.
+
+```sh
+npm run --silent bi -- analyze-data packs/generic.json --records sample
+npm run --silent bi -- analyze-data ../readings.json --records page.rows
+npm run --silent bi -- analyze-api ../openapi.json
+```
+
+Ask the agent to return a field dictionary, an API operation and paging plan, a metric definition, a sample reconciliation and any unresolved assumptions. File analysis makes no remote calls. Field names, routes and aggregate profiles can still be sensitive. Keep them with your private inputs.
+
+**Try a comparison.** In the preview select only A and set both dates to 2026-01-06. The total is 8, down 4 from 12 the previous day. Include B and the comparison is withheld because B has no reading on January 5. A missing value displays as an em dash. Zero is a measurement.
 
 ## Bring your own data
 
@@ -29,7 +43,7 @@ npm run bi -- import snapshot.json
 npm run bi -- import snapshot.json --publish
 ```
 
-The first command validates the snapshot. The second replaces the complete active snapshot. Select **Connected data** to read it. Workspaces store state locally in .state/. Back up that directory with the service stopped.
+The first command validates the snapshot. The second replaces the complete active snapshot. Verify all pages, scope and units first. Use timestamps with an offset. The importer rejects explicit incompleteness, next-page markers and nonempty input without mapped measurements. To clear a binding’s observations, supply an empty array and `"complete": true`. Select **Connected data** to read it. Workspaces store state locally in .state/. Back up that directory with the service stopped. Keep the previous snapshot. Rolling back a configuration cannot recover overwritten observations.
 
 ## Configure or embed
 
@@ -37,4 +51,10 @@ The [generic pack](packs/generic.json) declares field paths, units, aggregation 
 
 Install with `npm install github:Samopkkkk/bi-starter-infra` to import openWorkspace from bi-starter-infra, createHandler from bi-starter-infra/http or createProject from bi-starter-infra/project. The included launcher serves a single local operator on loopback. A shared deployment must supply a trusted identity callback which grants workspace and entity access per request.
 
-Run `npm test` from a source checkout or a generated project. Build an installable archive with `npm pack`.
+## Verify a report
+
+Read `GET /api/workspace` for the permitted views and metric definitions. Use the same `view`, `mode`, repeated `group`, `start` and `end` parameters on `/api/report`, `/api/context` and `/api/export`. The report and context include up to six supported observations. The CSV contains the underlying grouped results. The optional `/api/evidence` view requires an evidence grant and returns at most 200 observations with the full count.
+
+The comparison recomputes the metric for the preceding equal-length window. Each selected group must have an observation on every local date in both windows. A connected snapshot must also extend beyond the final local date. No percentage is shown for a nonpositive baseline. This checks observed days only. Verify upstream completeness separately.
+
+Run `npm test` in the source checkout and a fresh project. Check the generated maintenance guide with `npm run guide -- --check`. To distribute the starter, run `npm pack --dry-run` and `npm pack` from a clean source checkout. The starter and the generator use the same file list in [package.json](package.json). Keep private config, state and snapshots out of that checkout.

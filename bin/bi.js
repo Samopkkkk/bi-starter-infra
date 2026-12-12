@@ -4,15 +4,79 @@ import { join, resolve } from "node:path";
 import { createProject, refreshGuide, json, root } from "../src/project.js";
 import { openWorkspace } from "../src/service.js";
 import { startLocal } from "../src/http.js";
-import { check } from "../src/catalog.js";
+import { check, InputError } from "../src/catalog.js";
+import { AnalysisError, analyzeApiFile, analyzeDataFile } from "../src/analysis.js";
 const [cmd, ...args] = process.argv.slice(2);
-const opt = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
 const output = (x) => console.log(JSON.stringify(x, null, 2));
 const help =
-  'create "Customer name" "Introduction" [--out DIRECTORY] [--pack FILE] [--request UUID]\nstart [--port PORT] | info | guide [--check]\nstage CONFIG --base N | preview TOKEN VIEW | activate TOKEN --base N | rollback REVISION --base N\nimport SNAPSHOT [--draft TOKEN] [--publish]\nwarm [--mode live] [--start DATE --end DATE]';
+  'create "Customer name" "Introduction" [--out DIRECTORY] [--pack FILE] [--request UUID]\nstart [--port PORT] | info | guide [--check]\nstage CONFIG --base N | preview TOKEN VIEW | activate TOKEN --base N | rollback REVISION --base N\nimport SNAPSHOT [--draft TOKEN] [--publish]\nwarm [--mode live] [--start DATE --end DATE]\nanalyze-data FILE [--records PATH] | analyze-api FILE';
+// Positional count, options that take a value, flags and required options.
+// Project commands also accept --project DIRECTORY.
+const commands = {
+  create: [2, ["--out", "--pack", "--request"]],
+  start: [0, ["--port"]],
+  info: [0],
+  guide: [0, [], ["--check"]],
+  stage: [1, ["--base"], [], ["--base"]],
+  preview: [2],
+  activate: [1, ["--base"], [], ["--base"]],
+  rollback: [1, ["--base"], [], ["--base"]],
+  import: [1, ["--draft"], ["--publish"]],
+  warm: [0, ["--mode", "--start", "--end"]],
+  "analyze-data": [1, ["--records"]],
+  "analyze-api": [1],
+};
+const analysis = new Set(["analyze-data", "analyze-api"]);
+function usage(ok, message) {
+  if (!ok) throw Object.assign(new InputError(message), { code: "usage" });
+}
+function parse() {
+  usage(Object.hasOwn(commands, cmd), "Unknown command. Run with --help for usage.");
+  const [count, values = [], flags = [], required = []] = commands[cmd];
+  const valued = cmd === "create" || analysis.has(cmd) ? values : [...values, "--project"];
+  const options = {},
+    positional = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith("--")) {
+      positional.push(a);
+      continue;
+    }
+    usage(!a.includes("="), "Use --option VALUE instead of --option=VALUE");
+    usage(valued.includes(a) || flags.includes(a), "Unknown option " + a.slice(0, 40) + " for " + cmd);
+    usage(!Object.hasOwn(options, a), "Repeated option " + a);
+    if (flags.includes(a)) options[a] = true;
+    else {
+      const v = args[++i];
+      usage(v !== undefined && v.trim() !== "" && !v.startsWith("--"), "Option " + a + " needs a value");
+      options[a] = v;
+    }
+  }
+  for (const r of required) usage(Object.hasOwn(options, r), cmd + " requires " + r + " N");
+  usage(
+    positional.length === count,
+    cmd + " expects " + count + " argument" + (count === 1 ? "" : "s") + ". Run with --help for usage.",
+  );
+  return { options, positional };
+}
+const revision = (v, what) => {
+  usage(/^[1-9]\d{0,8}$/.test(v), what + " must be a positive integer");
+  return Number(v);
+};
 async function main() {
   if (!cmd || cmd === "--help" || cmd === "help" || args.includes("--help")) {
     console.log(help);
+    return;
+  }
+  const { options, positional } = parse();
+  const opt = (k) => options[k];
+  // Analysis reads one local file and never touches a project or database.
+  if (cmd === "analyze-data") {
+    output(analyzeDataFile(positional[0], { records: opt("--records") }));
+    return;
+  }
+  if (cmd === "analyze-api") {
+    output(analyzeApiFile(positional[0]));
     return;
   }
   if (cmd === "create") {
@@ -21,7 +85,7 @@ async function main() {
       "Run create from the infrastructure repository.",
     );
     output(
-      createProject(args[0], args[1], {
+      createProject(positional[0], positional[1], {
         out: opt("--out"),
         request: opt("--request"),
         packFile: opt("--pack"),
@@ -29,13 +93,15 @@ async function main() {
     );
     return;
   }
+  const base = opt("--base") === undefined ? undefined : revision(opt("--base"), "--base");
+  const target = cmd === "rollback" ? revision(positional[0], "REVISION") : positional[0];
   const folder = resolve(opt("--project") ?? (existsSync(join(process.cwd(), "project.json")) ? process.cwd() : root));
   if (!existsSync(join(folder, "project.json"))) {
     if (cmd === "guide") {
       refreshGuide(
         folder,
         { pack: json(join(folder, "packs/generic.json")) },
-        args.includes("--check"),
+        Boolean(opt("--check")),
       );
       return;
     }
@@ -76,33 +142,30 @@ async function main() {
         refreshGuide(
           folder,
           service.release().config,
-          args.includes("--check"),
+          Boolean(opt("--check")),
         );
         break;
       case "stage":
-        output({ token: service.stage(json(args[0]), Number(opt("--base"))) });
+        output({ token: service.stage(json(positional[0]), base) });
         break;
       case "preview": {
-        const d = service.draft(args[0]);
+        const d = service.draft(positional[0]);
         output(
-          service.report({ tenant: id, entities: null }, { view: args[1] }, d),
+          service.report({ tenant: id, entities: null }, { view: positional[1] }, d),
         );
         break;
       }
       case "activate":
       case "rollback": {
-        const r = service.activate(
-          Number(opt("--base")),
-          cmd === "activate" ? args[0] : Number(args[0]),
-        );
+        const r = service.activate(base, target);
         refreshGuide(folder, r.config);
         output({ version: r.version });
         break;
       }
       case "import":
         output(
-          service.importSnapshot(json(args[0]), {
-            publish: args.includes("--publish"),
+          service.importSnapshot(json(positional[0]), {
+            publish: Boolean(opt("--publish")),
             token: opt("--draft"),
           }),
         );
@@ -129,8 +192,6 @@ async function main() {
         process.once("SIGTERM", stop);
         break;
       }
-      default:
-        throw Error(help);
     }
   } finally {
     if (!serving) service.close();
@@ -139,6 +200,17 @@ async function main() {
 try {
   await main();
 } catch (e) {
-  console.error(e.message);
+  // Analysis commands report errors as JSON for agents. Messages never quote file contents.
+  if (analysis.has(cmd)) {
+    const known = e instanceof AnalysisError || e instanceof InputError;
+    console.error(
+      JSON.stringify({
+        error: known
+          ? { code: e.code ?? "invalid_input", message: e.message }
+          : { code: "failed", message: "Analysis failed" },
+      }),
+    );
+  }
+  else console.error(e.message);
   process.exitCode = 1;
 }

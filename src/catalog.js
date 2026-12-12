@@ -18,6 +18,56 @@ export function label(value, max = 120) {
 }
 const identifier = /^[a-z][a-z0-9_]{0,63}$/;
 const pathPattern = /^[A-Za-z_][\w]*(\.[A-Za-z_][\w]*){0,9}$/;
+// Validate the wall date before applying the offset. Date.parse can roll
+// impossible dates forward into another reporting period.
+export function timestamp(value, what = "timestamp") {
+  const valid = typeof value === "string" &&
+    /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value);
+  check(valid, "Invalid " + what);
+  const day = value.slice(0, 10);
+  const instant = Date.parse(value);
+  check(
+    Number.isFinite(instant) && new Date(day).toISOString().startsWith(day + "T"),
+    "Invalid " + what,
+  );
+  return new Date(instant).toISOString();
+}
+const pagingNames = new Set([
+  "next", "nextcursor", "nextpage", "nextpagetoken", "nexttoken", "nextlink", "nexturl",
+  "cursor", "hasmore", "hasnext", "hasnextpage", "moreresults", "continuationtoken",
+  "total", "totalcount", "totalitems", "totalpages", "page", "pagesize", "perpage",
+  "offset", "limit", "truncated", "complete", "partial",
+]);
+const norm = (k) => k.toLowerCase().replace(/[_-]/g, "");
+// Only inspect envelope metadata. A token or more-data flag is enough to
+// reject a partial replacement. The absence of a flag cannot prove completion.
+export function pageSignals(root) {
+  const markers = [];
+  let more = null;
+  const scan = (o, prefix, depth) => {
+    for (const k of Object.keys(o)) {
+      if (!/^[A-Za-z_]\w{0,63}$/.test(k) || ["constructor", "__proto__", "prototype"].includes(k)) continue;
+      const path = prefix ? prefix + "." + k : k,
+        v = o[k];
+      if (pagingNames.has(norm(k))) {
+        if (markers.length < 20) markers.push(path);
+        const n = norm(k);
+        if (["hasmore", "hasnext", "hasnextpage", "moreresults"].includes(n) && typeof v === "boolean")
+          more = more || v;
+        else if (n.startsWith("next") || n === "continuationtoken") {
+          if (v !== null && v !== "" && v !== undefined && v !== false) more = true;
+          else more ??= false;
+        } else if ((n === "complete" && v === false) || ((n === "truncated" || n === "partial") && v === true))
+          more = true;
+      }
+      // "page" can itself be a container with a nested continuation flag.
+      if (v && typeof v === "object" && !Array.isArray(v) && depth < 2) scan(v, path, depth + 1);
+    }
+  };
+  scan(root, "", 0);
+  return { paginationMarkers: markers, indicatesMoreData: more };
+}
+
 function fieldPath(path) {
   check(
     typeof path === "string" &&
@@ -115,16 +165,7 @@ export function normalize(pack, rows) {
     seen = new Set();
   for (const [index, row] of rows.entries()) {
     const entity = label(field(row, pack.mapping.entity));
-    const stamp = field(row, pack.mapping.timestamp);
-    check(
-      typeof stamp === "string" &&
-        /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d{1,3})?)?(Z|[+-]\d\d:\d\d)$/.test(
-          stamp,
-        ) &&
-        Number.isFinite(Date.parse(stamp)),
-      "Invalid timestamp at row " + index,
-    );
-    const instant = new Date(stamp).toISOString();
+    const instant = timestamp(field(row, pack.mapping.timestamp), "timestamp at row " + index);
     for (const [metric, path] of Object.entries(pack.mapping.measures)) {
       const value = field(row, path);
       if (value == null) continue;

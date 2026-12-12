@@ -32,8 +32,22 @@
         ><label>Through<input type="date" id="end" /></label>
         <button type="reset">Reset filters</button>
       </form>
-      <p role="status" id="status"></p>
+      <div id="statusbar">
+        <p role="status" id="status"></p>
+        <button type="button" id="retry" hidden>Retry</button>
+      </div>
       <div id="cards"></div>
+      <section id="insights" aria-labelledby="insights-title" hidden>
+        <header class="heading">
+          <h2 id="insights-title">Summary</h2>
+          <small>Based on the selected observations</small>
+        </header>
+        <p id="comparison" class="muted"></p>
+        <div id="facts"></div>
+        <p id="noinsight" class="muted" hidden>
+          No supported summary for this selection.
+        </p>
+      </section>
       <section id="report" hidden>
         <header class="heading">
           <h2></h2>
@@ -42,6 +56,11 @@
         <p id="basis"></p>
         <div id="chart"></div>
         <div class="scroll"><table id="data"></table></div>
+        <p id="more" class="muted" hidden></p>
+        <p id="empty" class="muted" hidden>
+          No observations fall inside this selection. Widen the dates or choose
+          another group.
+        </p>
         <details id="lineage">
           <summary>Metric definition and source</summary>
           <p></p>

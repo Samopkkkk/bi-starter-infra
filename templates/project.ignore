@@ -7,3 +7,6 @@ generated/
 *.sqlite
 *.sqlite-*
 *.db
+snapshot*.json
+local-inputs/
+*.log

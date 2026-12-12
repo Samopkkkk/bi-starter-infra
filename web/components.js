@@ -5,7 +5,8 @@ export function element(tag, text) {
   return e;
 }
 export function number(value) {
-  return (value ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  if (value == null || !Number.isFinite(value)) return "—";
+  return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 export function clock(text, setting) {
   if (setting === "24h") return text;
@@ -43,6 +44,16 @@ function svg(tag, attrs) {
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   return e;
 }
+// Calendar slots preserve gaps even if no group reported a particular day.
+// For hourly labels, include the offset so the repeated local hour stays distinct.
+export function trendSlot(period, grain) {
+  if (grain !== "hour") return Date.parse(period) / (grain === "week" ? 604800000 : 86400000);
+  const [stamp, offset] = period.split(" GMT");
+  const [, sign, hours, minutes] = /^([+-])(\d{1,2})(?::(\d\d))?$/.exec(offset) ?? [];
+  const shift = (sign === "-" ? -1 : 1) * (Number(hours ?? 0) + Number(minutes ?? 0) / 60);
+  return Date.parse(stamp + "Z") / 3600000 - shift;
+}
+
 export function chart(report, setting) {
   const rows = report.rows;
   const chart = element("figure");
@@ -52,20 +63,33 @@ export function chart(report, setting) {
       .filter((r) => r.value != null)
       .sort((a, b) => b.value - a.value)
       .slice(0, 12);
-    const max = Math.max(...top.map((r) => Math.abs(r.value)), 1);
+    const max = Math.max(...top.map((r) => Math.abs(r.value))) || 1;
+    const signed = top.some((r) => r.value < 0);
+    const zero = signed ? 50 : 0;
     for (const row of top) {
       const line = element("div");
       line.className = "rank";
-      const meter = element("meter");
-      meter.max = max;
-      meter.value = Math.abs(row.value);
-      line.append(
-        element("span", [row.entity, row.period].filter(Boolean).join(" · ")),
-        meter,
-        element("b", number(row.value)),
-      );
+      const bar = svg("svg", {
+        viewBox: "0 0 100 10",
+        preserveAspectRatio: "none",
+        "aria-hidden": "true",
+      });
+      const width = Math.abs(row.value) / max * (signed ? 50 : 100);
+      bar.append(svg("rect", { x: 0, y: 1, width: 100, height: 8, fill: "var(--bg)" }));
+      bar.append(svg("rect", {
+        x: row.value < 0 ? zero - width : zero,
+        y: 1, width, height: 8,
+        fill: row.value < 0 ? "var(--chart-1)" : "var(--brand-color)",
+      }));
+      if (signed) bar.append(svg("line", {
+        x1: zero, x2: zero, y1: 0, y2: 10,
+        stroke: "var(--text-muted)", "stroke-width": 0.3,
+      }));
+      line.append(element("span", row.entity), bar, element("b", number(row.value)));
       chart.append(line);
     }
+    if (rows.length > top.length)
+      chart.append(element("figcaption", "Top " + top.length + " of " + rows.length + " groups"));
     return chart;
   }
   const labels = [...new Set(rows.map((r) => r.period))];
@@ -85,9 +109,10 @@ export function chart(report, setting) {
     role: "img",
     "aria-label": report.title + " by " + report.grain,
   });
-  const positions = new Map(
-    labels.map((p, i) => [p, 15 + (770 * i) / Math.max(1, labels.length - 1)]),
-  );
+  const positions = new Map(labels.map((p) => [p, trendSlot(p, report.grain)]));
+  const byTime = (a, b) => positions.get(a) - positions.get(b);
+  labels.sort(byTime);
+  const first = positions.get(labels[0]), last = positions.get(labels.at(-1));
   const series = new Map();
   for (const row of rows) {
     if (!series.has(row.entity)) series.set(row.entity, []);
@@ -98,18 +123,16 @@ export function chart(report, setting) {
   for (const [entity, points] of series) {
     const color = palette[index++ % palette.length];
     let path = "";
-    const pointMap = new Map(points.map((p) => [p.period, p]));
-    let connected = false;
-    for (const period of labels) {
-      const row = pointMap.get(period);
-      if (row?.value == null) {
-        connected = false;
-        continue;
-      }
-      const x = positions.get(period),
-        y = 145 - (135 * (row.value - low)) / (high - low);
-      path += (connected ? " L" : " M") + x + " " + y;
-      connected = true;
+    let previous = -Infinity;
+    if (report.grain === "hour") points.sort((a, b) => byTime(a.period, b.period));
+    for (const row of points) {
+      if (row.value == null) continue;
+      const period = row.period;
+      const slot = positions.get(period);
+      const x = last === first ? 400 : 15 + 770 * (slot - first) / (last - first);
+      const y = 145 - (135 * (row.value - low)) / (high - low);
+      path += (slot === previous + 1 ? " L" : " M") + x + " " + y;
+      previous = slot;
       const point = svg("circle", { cx: x, cy: y, r: 3.3, fill: color });
       const title = svg("title", {});
       title.textContent = [

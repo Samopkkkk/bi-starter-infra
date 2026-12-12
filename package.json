@@ -1,6 +1,6 @@
 {
   "name": "bi-starter-infra",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -17,20 +17,32 @@
     "guide": "node bin/bi.js guide",
     "test": "node --test"
   },
-  "description": "Generate a standalone local BI dashboard or embed its SQLite-backed reporting API.",
+  "description": "Profile JSON data and OpenAPI documents offline, then generate a standalone SQLite dashboard with scoped reports.",
   "license": "MIT",
   "bin": {
     "bi-starter": "./bin/bi.js"
   },
   "files": [
-    "src",
-    "bin",
-    "packs",
-    "web",
-    "templates",
-    "test",
+    "README.md",
     "README.zh-CN.md",
-    "LICENSE"
+    "LICENSE",
+    "bin/bi.js",
+    "docs/analysis.md",
+    "packs/generic.json",
+    "src/analysis.js",
+    "src/catalog.js",
+    "src/http.js",
+    "src/project.js",
+    "src/report.js",
+    "src/service.js",
+    "templates/project.ignore",
+    "test/analysis.test.js",
+    "test/runtime.test.js",
+    "web/app.js",
+    "web/components.js",
+    "web/index.html",
+    "web/style.css",
+    "web/theme.css"
   ],
   "repository": {
     "type": "git",

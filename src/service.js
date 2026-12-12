@@ -1,9 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { dateRange, summarize } from "./report.js";
+import { dateRange, summarize, comparePeriods, buildInsights } from "./report.js";
 import { dirname } from "node:path";
-import { check, validateConfig, normalize, contract } from "./catalog.js";
+import {
+  check,
+  validateConfig,
+  normalize,
+  contract,
+  timestamp,
+  pageSignals,
+} from "./catalog.js";
 
 function transaction(db, fn) {
   db.exec("BEGIN IMMEDIATE");
@@ -146,15 +153,29 @@ export function openWorkspace(file, tenant, initial) {
   function importSnapshot(input, { publish = false, token } = {}) {
     check(input?.workspace === tenant, "Snapshot workspace mismatch", 403);
     check(
-      typeof input.asOf === "string" && Number.isFinite(Date.parse(input.asOf)),
+      typeof input.asOf === "string",
       "Missing refresh timestamp",
     );
+    const asOf = timestamp(input.asOf, "refresh timestamp");
+    check(
+      (input.complete === undefined || input.complete === true) && !pageSignals(input).indicatesMoreData,
+      "Incomplete snapshot. Verify every page before importing.",
+      422,
+    );
+    if (token !== undefined) check(typeof token === "string" && token.trim(), "Missing draft token");
     return transaction(db, () => {
       const item = token ? draft(token) : release();
       if (token) check(item.base === release().version, "Stale draft", 409);
       const config = item.config,
         rows = normalize(config.pack, input.records),
         k = contract(config.pack);
+      // An explicitly confirmed empty snapshot can clear a binding. A bad
+      // field mapping must never masquerade as a successful empty read.
+      check(
+        rows.length > 0 || (input.records.length === 0 && input.complete === true),
+        "Snapshot contains no mapped measurements",
+        422,
+      );
       if (publish)
         db.prepare(
           token
@@ -162,7 +183,7 @@ export function openWorkspace(file, tenant, initial) {
             : "INSERT OR REPLACE INTO snapshots VALUES(?,?,?)",
         ).run(
           token ?? k,
-          new Date(input.asOf).toISOString(),
+          asOf,
           JSON.stringify(rows),
         );
       if (publish && !token) {
@@ -234,6 +255,7 @@ export function openWorkspace(file, tenant, initial) {
     }
     const requested = entityList ? new Set(entityList) : null;
     const query = JSON.stringify([
+      "report-v2.1",
       version,
       v.id,
       mode,
@@ -281,6 +303,10 @@ export function openWorkspace(file, tenant, initial) {
         (!entity || entity === r.entity) &&
         (!requested || requested.has(r.entity)),
     );
+    const selectedEntities = entity
+      ? [entity]
+      : (requested ? [...requested].sort() : scope ? [...scope].sort() : entities);
+    const times = new Map();
     const data = summarize(
       selected,
       metric,
@@ -290,12 +316,28 @@ export function openWorkspace(file, tenant, initial) {
         start,
         end,
         period,
-        entities: entity
-          ? [entity]
-          : (entityList ?? (scope ? [...scope] : entities)),
+        entities: selectedEntities,
       },
       detail,
+      times,
     );
+    const comparison = comparePeriods(selected, metric, config, {
+      start,
+      end,
+      entities: selectedEntities,
+      asOf,
+      period,
+      detail,
+      times,
+    });
+    const analysis = buildInsights({
+      rows: data.rows,
+      total: data.total,
+      coverage: data.coverage,
+      comparison,
+      metric,
+      config,
+    });
     if (status === "bound" && !data.rows.length) status = "no observations";
     const response = {
       version,
@@ -310,6 +352,8 @@ export function openWorkspace(file, tenant, initial) {
       asOf,
       ...data,
       entities,
+      comparison: analysis.comparison,
+      insights: analysis.facts,
       filters: {
         start: start ?? null,
         end: end ?? null,
@@ -388,6 +432,8 @@ export function openWorkspace(file, tenant, initial) {
   function describe(principal) {
     authorize(principal);
     const { version, config } = release();
+    const views = config.pack.views.filter((v) => allowedView(principal, v));
+    const used = new Set(views.map((v) => v.metric));
     return {
       version,
       name: config.name,
@@ -402,7 +448,19 @@ export function openWorkspace(file, tenant, initial) {
           "12h",
       },
       evidence: principal.evidence === true,
-      views: config.pack.views.filter((v) => allowedView(principal, v)),
+      views,
+      // Expose the meaning of assigned metrics without disclosing the pack,
+      // connector mapping, synthetic rows, or metadata for other modules.
+      metrics: config.pack.metrics.filter((m) => used.has(m.id)).map((m) => ({
+        id: m.id,
+        label: m.label,
+        unit: m.unit,
+        aggregate: m.aggregate,
+        definition: m.definition ?? m.aggregate + " of " + m.label,
+        population: m.population ?? config.pack.entityLabel,
+        sourceGrain: m.sourceGrain ?? "entity and instant",
+      })),
+      timezone: config.timezone,
       entityLabel: config.pack.entityLabel,
       defaultMode: config.defaultMode,
     };

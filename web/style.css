@@ -94,8 +94,50 @@ h2 {
 #intro,
 #status,
 #basis,
-small {
+small,
+.muted {
   color: var(--text-muted);
+}
+#statusbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2rem;
+}
+#statusbar #retry {
+  padding: 0.3rem 0.6rem;
+}
+#comparison {
+  margin: 0.5rem 0 0;
+  max-width: 70rem;
+}
+#facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+#facts .fact {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border-left: 4px solid var(--brand-color);
+  font-size: 0.95rem;
+}
+#facts .fact .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--brand-color);
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+tr.highlight td {
+  background: color-mix(in srgb, var(--brand-color) 12%, transparent);
 }
 form {
   display: flex;
@@ -195,6 +237,7 @@ svg {
 }
 figcaption {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
 }
 .rank {
@@ -203,10 +246,8 @@ figcaption {
   align-items: center;
   gap: 0.5rem;
 }
-meter {
-  width: 100%;
-  accent-color: var(--brand-color);
-}
+.rank svg { height: .85rem; }
+#entities input[type="search"] { display: block; max-width: 100%; margin: .55rem 0; }
 #lineage p {
   max-width: 65rem;
   margin-top: 0.5rem;
@@ -243,4 +284,27 @@ meter {
   section {
     padding: 0.8rem;
   }
+}
+
+#more:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin: .8rem 0;
+  font-size: .9rem;
+}
+#data tr:focus { outline-offset: -3px; }
+#facts .link { margin-top: auto; }
+#facts .link:hover { text-decoration-thickness: 2px; }
+#insights .heading { flex-wrap: wrap; gap: .3rem .9rem; }
+#brand, h1, h2, #intro, .rank span, .rank b, article strong { overflow-wrap: anywhere; }
+button:disabled { cursor: default; opacity: .5; }
+#entities { max-width: min(23rem, 80vw); overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  #scope { width: 100%; }
+  #entities { width: 100%; max-width: 100%; }
+  #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #cards article { padding: .75rem; }
+  #cards strong { font-size: 1.6rem; }
 }

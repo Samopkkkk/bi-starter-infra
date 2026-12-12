@@ -7,6 +7,7 @@ import {
   stat,
 } from "./components.js";
 const el = (s) => document.querySelector(s);
+const DISPLAY_LIMIT = 200;
 async function get(url, opts) {
   const res = await fetch(url, opts);
   const data = await res.json();
@@ -28,32 +29,138 @@ function queryFor(id) {
 }
 function setEntities(names, label) {
   const box = el("#entities");
+  const previous = box.querySelector('input[type="search"]')?.value;
   box.replaceChildren();
   const all = element("button", "Select all");
   all.type = "button";
   all.onclick = () => {
     selected.clear();
+    search.value = "";
     render();
   };
   box.append(all);
-  for (const name of [...new Set([...names, ...selected])].sort()) {
-    const item = element("label"),
-      input = element("input");
-    input.type = "checkbox";
-    input.checked = selected.has(name);
-    input.onchange = () => {
-      input.checked ? selected.add(name) : selected.delete(name);
-      render();
-    };
-    item.append(input, document.createTextNode(name));
-    box.append(item);
+  const options = [...new Set([...names, ...selected])].sort();
+  const search = element("input");
+  search.type = "search";
+  search.placeholder = "Search " + label.toLowerCase();
+  search.setAttribute("aria-label", search.placeholder);
+  if (options.length > 12) {
+    search.value = previous ?? "";
+    box.append(search);
   }
+  const choices = element("div");
+  box.append(choices);
+  function update() {
+    choices.replaceChildren();
+    const term = search.value.trim().toLocaleLowerCase();
+    let count = 0;
+    for (const name of options) {
+      if (term && !name.toLocaleLowerCase().includes(term)) continue;
+      if (count++ === DISPLAY_LIMIT) {
+        choices.append(element("small", "Refine the search to see more results."));
+        break;
+      }
+      const item = element("label");
+      const input = element("input");
+      input.type = "checkbox";
+      input.checked = selected.has(name);
+      input.onchange = () => {
+        input.checked ? selected.add(name) : selected.delete(name);
+        render();
+      };
+      item.append(input, document.createTextNode(name));
+      choices.append(item);
+    }
+    if (!count) choices.append(element("small", "No matches"));
+  }
+  search.oninput = update;
+  update();
   el("#scope summary").textContent = selected.size
     ? label + " · " + selected.size
     : "All · " + label;
 }
+function facts(report, query, showPage) {
+  const box = el("#facts");
+  box.replaceChildren();
+  const c = report.comparison;
+  el("#comparison").textContent = c?.state === "ok"
+    ? "Previous window · " + c.previousStart + " to " + c.previousEnd
+    : c?.reason ?? "";
+  for (const fact of report.insights) {
+    const card = element("article", fact.text);
+    card.className = "fact";
+    if (fact.focus) {
+      const link = element("button", "Show matching row");
+      link.type = "button";
+      link.className = "link";
+      link.onclick = () => {
+        const index = report.rows.findIndex((row) =>
+          row.entity === fact.focus.entity && row.period === fact.focus.period);
+        if (index < 0) return;
+        showPage(Math.floor(index / DISPLAY_LIMIT));
+        const row = el("#data").tBodies[0].rows[index % DISPLAY_LIMIT];
+        row.classList.add("highlight");
+        row.tabIndex = -1;
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: "center" });
+        if (meta.evidence) evidence(fact.focus, query);
+      };
+      card.append(link);
+    }
+    box.append(card);
+  }
+  el("#noinsight").hidden = report.insights.length > 0;
+}
+
+function results(report, query) {
+  const { rows, entityLabel, unit } = report;
+  const headings = [entityLabel, "Period", unit, "Observations"];
+  if (meta.evidence) headings.push("Evidence");
+  const limited = rows.length > DISPLAY_LIMIT;
+  const showPage = (page) => {
+    evidenceSequence++;
+    el("#detail").hidden = true;
+    const first = page * DISPLAY_LIMIT;
+    const slice = rows.slice(first, first + DISPLAY_LIMIT);
+    const trend = report.grain !== "entity";
+    const plot = trend && limited ? { ...report, rows: slice } : report;
+    el("#chart").replaceChildren(chart(plot, clockSetting));
+    table(el("#data"), headings, slice.map((row) => {
+      const cells = [
+        row.entity,
+        clock(row.period || "Selected range", clockSetting),
+        number(row.value),
+        row.observations,
+      ];
+      if (meta.evidence) {
+        const btn = element("button", "Inspect");
+        btn.type = "button";
+        btn.onclick = () => evidence(row, query);
+        cells.push(btn);
+      }
+      return cells;
+    }));
+    el("#more").hidden = !limited;
+    el("#more").replaceChildren();
+    if (limited) {
+      const prev = element("button", "Previous");
+      const next = element("button", "Next");
+      prev.disabled = first === 0;
+      next.disabled = first + slice.length === rows.length;
+      prev.onclick = () => showPage(page - 1);
+      next.onclick = () => showPage(page + 1);
+      const label = element("span", "Rows " + (first + 1) + "–" +
+        (first + slice.length) + " of " + rows.length +
+        (trend ? " · Chart shows this page" : "") + " · CSV includes all rows");
+      el("#more").append(prev, label, next);
+    }
+  };
+  showPage(0);
+  facts(report, query, showPage);
+}
 async function evidence(row, query) {
   const ticket = ++evidenceSequence;
+  el("#detail").hidden = true;
   const q = new URLSearchParams(query);
   q.set("entity", row.entity);
   q.set("period", row.period);
@@ -70,11 +177,7 @@ async function evidence(row, query) {
       r.source;
     table(
       el("#detail table"),
-      [
-        r.entityLabel,
-        "Local time",
-        "Source value",
-      ],
+      [r.entityLabel, "Local time", "Source value"],
       r.evidence.map((e) => [
         e.entity,
         new Intl.DateTimeFormat(undefined, {
@@ -83,7 +186,7 @@ async function evidence(row, query) {
           timeStyle: "short",
           hour12: clockSetting === "12h",
         }).format(new Date(e.instant)),
-        e.value,
+        number(e.value),
       ]),
     );
     panel.scrollIntoView({ block: "nearest" });
@@ -95,23 +198,34 @@ async function render() {
   const token = ++sequence;
   evidenceSequence++;
   const query = queryFor(view);
-  el("#detail").hidden = el("#report").hidden = true;
+  el("#detail").hidden = el("#report").hidden = el("#insights").hidden = true;
   el("#cards").replaceChildren();
+  el("#facts").replaceChildren();
+  el("#more").hidden = true;
+  el("#empty").hidden = true;
+  el("#retry").hidden = true;
   el("#status").textContent = "Loading…";
   try {
     const r = await get("/api/report?" + query);
     if (token !== sequence) return;
-    const cards = [stat(r.title, r.total.value, r.unit)];
     setEntities(r.entities, r.entityLabel);
-    el("#cards").replaceChildren(...cards);
+    el("#cards").replaceChildren(
+      stat(r.title, r.total.value, r.unit),
+      stat("Observations", r.total.observations, "supplied"),
+    );
     el("#report").hidden = false;
+    el("#insights").hidden = false;
     el("#report h2").textContent = r.title;
     el("#status").textContent = [
       r.mode === "preview"
         ? "Synthetic preview"
         : r.status === "unbound"
           ? "Source not connected"
-          : "Connected snapshot",
+          : r.status === "no observations"
+            ? "No observations in range"
+            : "Connected snapshot",
+      r.rows.length > 0 && r.coverage.completeDays === false && "Partial daily coverage",
+      r.comparison.open && "Provisional · date still open",
       r.timeBasis,
       r.asOf &&
         new Intl.DateTimeFormat(undefined, {
@@ -124,32 +238,13 @@ async function render() {
       .filter(Boolean)
       .join(" · ");
     el("#basis").textContent = r.population + " · " + r.unit;
-    el("#chart").replaceChildren(chart(r, clockSetting));
-    const headings = [
-      r.entityLabel,
-      "Period",
-      r.unit,
-      "Observations",
-    ];
-    if (meta.evidence) headings.push("Evidence");
-    table(
-      el("#data"),
-      headings,
-      r.rows.map((row) => {
-        const cells = [
-          row.entity,
-          clock(row.period || "Selected range", clockSetting),
-          number(row.value),
-          row.observations,
-        ];
-        if (meta.evidence) {
-          const btn = element("button", "Inspect");
-          btn.onclick = () => evidence(row, query);
-          cells.push(btn);
-        }
-        return cells;
-      }),
-    );
+    const empty = r.rows.length === 0;
+    el("#empty").hidden = !empty;
+    el("#insights").hidden = empty;
+    el("#empty").textContent = r.status === "unbound"
+      ? "Import a verified snapshot to view connected data."
+      : "No observations match these filters. Widen the dates or choose another group.";
+    results(r, query);
     el("#lineage p").textContent = [
       r.definition,
       "Source: " + r.source,
@@ -166,7 +261,10 @@ async function render() {
       .join(" ");
     el("#download").href = "/api/export?" + query;
   } catch (e) {
-    if (token === sequence) el("#status").textContent = e.message;
+    if (token === sequence) {
+      el("#status").textContent = e.message;
+      el("#retry").hidden = false;
+    }
   }
 }
 try {
@@ -184,6 +282,7 @@ try {
   view = meta.views[0]?.id;
   for (const v of meta.views) {
     const button = element("button", v.label);
+    button.type = "button";
     button.setAttribute("aria-pressed", String(view === v.id));
     button.onclick = () => {
       view = v.id;
@@ -206,6 +305,7 @@ try {
     el("#mode").value = meta.defaultMode;
     render();
   };
+  el("#retry").onclick = () => render();
   el("#close").onclick = () => {
     evidenceSequence++;
     el("#detail").hidden = true;
@@ -242,4 +342,7 @@ try {
   else el("#status").textContent = "No reports assigned.";
 } catch (e) {
   el("#status").textContent = e.message;
+  // Metadata failed before the report retry handler could be installed.
+  el("#retry").onclick = () => location.reload();
+  el("#retry").hidden = false;
 }
