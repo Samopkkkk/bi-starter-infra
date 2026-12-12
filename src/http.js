@@ -1,7 +1,10 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { InputError } from "./catalog.js";
+import { createAssistant } from "./assistant.js";
 const assets = new Map([
+  ["/assistant.js", ["assistant.js", "text/javascript"]],
+  ["/assistant.css", ["assistant.css", "text/css"]],
   ["/", ["index.html", "text/html;charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript"]],
   ["/components.js", ["components.js", "text/javascript"]],
@@ -80,8 +83,9 @@ function csv(result) {
       ];
   return [headers, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
 }
-export function createHandler(workspace, authenticate) {
-  return async (req, res) => {
+export function createHandler(workspace, authenticate, { assistant, origin } = {}) {
+  const helper = assistant ? createAssistant(workspace, assistant) : null;
+  const handler = async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
       res.setHeader("Cache-Control", "private, no-store");
@@ -90,6 +94,12 @@ export function createHandler(workspace, authenticate) {
         "Content-Security-Policy",
         "default-src 'self'; object-src 'none'; frame-ancestors 'none'",
       );
+      if (url.pathname === "/api/assistant/session" || url.pathname === "/api/assistant") {
+        if (!helper) throw new InputError("Assistant unavailable", 403);
+        res.setHeader("Content-Type", "application/json");
+        return await helper.handle(req, res, authenticate,
+          typeof origin === "function" ? origin() : origin, url.pathname.endsWith("/session"));
+      }
       if (url.pathname === "/api/clock" && req.method === "POST") {
         const principal = await authenticate(req);
         if (
@@ -122,7 +132,9 @@ export function createHandler(workspace, authenticate) {
       const principal = await authenticate(req);
       res.setHeader("Content-Type", "application/json");
       if (url.pathname === "/api/workspace") {
-        res.end(JSON.stringify(workspace.describe(principal)));
+        const meta = workspace.describe(principal);
+        const info = helper?.describe(principal);
+        res.end(JSON.stringify(info ? { ...meta, assistant: info } : meta));
         return;
       }
       if (url.pathname === "/api/usage") {
@@ -167,15 +179,18 @@ export function createHandler(workspace, authenticate) {
       );
     }
   };
+  return Object.assign(handler, { close: () => helper?.close() });
 }
-export function startLocal(workspace, tenant, port) {
+export function startLocal(workspace, tenant, port, { assistant } = {}) {
   const handler = createHandler(workspace, () => ({
     tenant,
     entities: null,
     admin: true,
     evidence: true,
     userId: "local-operator",
-  }));
+    demo: true,
+    assistant: true,
+  }), { assistant, origin: () => "http://127.0.0.1:" + server.address().port });
   const server = createServer((req, res) => {
     if (req.headers.host !== "127.0.0.1:" + server.address().port) {
       res.writeHead(403);
@@ -184,5 +199,7 @@ export function startLocal(workspace, tenant, port) {
     }
     void handler(req, res);
   });
+  server.stopAssistant = handler.close;
+  server.once("close", handler.close);
   return server.listen(port, "127.0.0.1");
 }

@@ -1,4 +1,5 @@
 @import url("./theme.css");
+@import url("./assistant.css");
 
 :root {
   --brand-color: var(--chart-3);

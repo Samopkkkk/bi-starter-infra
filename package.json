@@ -1,6 +1,6 @@
 {
   "name": "bi-starter-infra",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/service.js",
     "./http": "./src/http.js",
+    "./assistant": "./src/assistant.js",
     "./project": "./src/project.js"
   },
   "scripts": {
@@ -15,7 +16,8 @@
     "start": "node bin/bi.js start",
     "bi": "node bin/bi.js",
     "guide": "node bin/bi.js guide",
-    "test": "node --test"
+    "test": "node --test",
+    "experiment": "node --test test/workflow.test.js"
   },
   "description": "Profile JSON data and OpenAPI documents offline, then generate a standalone SQLite dashboard with scoped reports.",
   "license": "MIT",
@@ -28,8 +30,12 @@
     "LICENSE",
     "bin/bi.js",
     "docs/analysis.md",
+    "docs/assistant.md",
     "packs/generic.json",
     "src/analysis.js",
+    "src/assistant-facts.js",
+    "src/assistant-provider.js",
+    "src/assistant.js",
     "src/catalog.js",
     "src/http.js",
     "src/project.js",
@@ -37,8 +43,13 @@
     "src/service.js",
     "templates/project.ignore",
     "test/analysis.test.js",
+    "test/assistant-provider.test.js",
+    "test/assistant.test.js",
     "test/runtime.test.js",
+    "test/workflow.test.js",
     "web/app.js",
+    "web/assistant.css",
+    "web/assistant.js",
     "web/components.js",
     "web/index.html",
     "web/style.css",

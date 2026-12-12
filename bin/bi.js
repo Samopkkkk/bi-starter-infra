@@ -3,18 +3,19 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createProject, refreshGuide, json, root } from "../src/project.js";
 import { openWorkspace } from "../src/service.js";
+import { assistantOptions } from "../src/assistant.js";
 import { startLocal } from "../src/http.js";
 import { check, InputError } from "../src/catalog.js";
 import { AnalysisError, analyzeApiFile, analyzeDataFile } from "../src/analysis.js";
 const [cmd, ...args] = process.argv.slice(2);
 const output = (x) => console.log(JSON.stringify(x, null, 2));
 const help =
-  'create "Customer name" "Introduction" [--out DIRECTORY] [--pack FILE] [--request UUID]\nstart [--port PORT] | info | guide [--check]\nstage CONFIG --base N | preview TOKEN VIEW | activate TOKEN --base N | rollback REVISION --base N\nimport SNAPSHOT [--draft TOKEN] [--publish]\nwarm [--mode live] [--start DATE --end DATE]\nanalyze-data FILE [--records PATH] | analyze-api FILE';
+  'create "Customer name" "Introduction" [--out DIRECTORY] [--pack FILE] [--request UUID]\nstart [--port PORT] [--assistant off|mock|file] [--assistant-config ABSOLUTE_PATH] | info | guide [--check]\nstage CONFIG --base N | preview TOKEN VIEW | activate TOKEN --base N | rollback REVISION --base N\nimport SNAPSHOT [--draft TOKEN] [--publish]\nwarm [--mode live] [--start DATE --end DATE]\nanalyze-data FILE [--records PATH] | analyze-api FILE';
 // Positional count, options that take a value, flags and required options.
 // Project commands also accept --project DIRECTORY.
 const commands = {
   create: [2, ["--out", "--pack", "--request"]],
-  start: [0, ["--port"]],
+  start: [0, ["--port", "--assistant", "--assistant-config"]],
   info: [0],
   guide: [0, [], ["--check"]],
   stage: [1, ["--base"], [], ["--base"]],
@@ -109,6 +110,9 @@ async function main() {
       'Create a customer project first using npm run create -- "Customer name" "Introduction".',
     );
   }
+  const assistant = cmd === "start"
+    ? assistantOptions(opt("--assistant"), opt("--assistant-config"), folder)
+    : null;
   const { id } = json(join(folder, "project.json")),
     initial = () => json(join(folder, "config.json"));
   const service = openWorkspace(
@@ -177,17 +181,21 @@ async function main() {
           "Invalid port",
         );
         refreshGuide(folder, service.release().config);
-        const server = startLocal(service, id, port);
+        const server = startLocal(service, id, port, { assistant });
         serving = true;
-        server.on("listening", () =>
-          console.log("Open http://127.0.0.1:" + server.address().port + "/"),
-        );
+        server.on("listening", () => {
+          console.log("Open http://127.0.0.1:" + server.address().port + "/");
+          if (assistant) console.log("Report assistant · synthetic preview only · " + assistant.mode);
+        });
         server.once("error", (e) => {
           console.error(e.message);
           service.close();
           process.exitCode = 1;
         });
-        const stop = () => server.close(() => service.close());
+        const stop = () => {
+          server.stopAssistant();
+          server.close(() => service.close());
+        };
         process.once("SIGINT", stop);
         process.once("SIGTERM", stop);
         break;

@@ -10,3 +10,5 @@ generated/
 snapshot*.json
 local-inputs/
 *.log
+*provider*.json
+*assistant-config*.json

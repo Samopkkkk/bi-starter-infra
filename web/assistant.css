@@ -1,0 +1,70 @@
+#assistant {
+  border: 1px solid var(--border);
+  border-left: .26rem solid var(--brand-color);
+  border-radius: .75rem;
+  background: var(--card);
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+#assistant > summary { padding: .85rem 1rem; color: var(--brand-color); }
+#assistant > summary strong { margin-right: .8rem; }
+.assistant-badge {
+  display: inline-block;
+  padding: .12rem .55rem;
+  font-size: .8rem;
+  font-weight: 600;
+  border-radius: 1rem;
+  background: var(--bg);
+  color: var(--ink);
+}
+.assistant-body { padding: 0 1rem .85rem; }
+#assistant p { margin: .35rem 0; }
+#assistant p:empty { display: none; }
+.assistant-scope { font-weight: 600; }
+.assistant-note, .assistant-limit, #assistant [role=status] { color: var(--text-muted); font-size: .91rem; }
+.assistant-prompts, #assistant form {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: .75rem;
+}
+.assistant-prompts button, .assistant-fact button { font-size: .85rem; padding: .3rem .65rem; }
+#assistant textarea {
+  flex: 1 1 16rem;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  padding: .55rem .75rem;
+  border-radius: .5rem;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  resize: vertical;
+}
+#assistant button[type=submit] { background: var(--brand-color); color: white; }
+#assistant button:disabled { opacity: .58; cursor: wait; }
+#assistant article { border: 0; border-top: 1px solid var(--border); padding: .9rem 0 0; margin-top: .8rem; border-radius: 0; }
+#assistant h3 { font-size: 1rem; margin: 0 0 .5rem; }
+.assistant-fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+#assistant article strong { display: inline; font-size: inherit; letter-spacing: normal; color: var(--brand-color); }
+#assistant .assistant-fact strong {
+  display: inline-block;
+  font-size: .78rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+  padding: .05rem .4rem;
+  font-variant-numeric: tabular-nums;
+}
+#assistant .assistant-fact { margin: .6rem 0; }
+#assistant button:focus-visible, #assistant textarea:focus-visible, #assistant summary:focus-visible {
+  outline: 2px solid var(--brand-color); outline-offset: .2rem;
+}
+@media (max-width: 580px) {
+  #assistant textarea { flex-basis: 100%; font-size: 16px; }
+  #assistant form { margin-bottom: .6rem; }
+  #assistant form button { min-height: 2.6rem; }
+}
+.assistant-fact span { min-width: 0; flex: 1 1 12rem; }
+@media print { #assistant { display: none; } }

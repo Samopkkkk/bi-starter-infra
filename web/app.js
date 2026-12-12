@@ -1,3 +1,4 @@
+import { setupAssistant } from "./assistant.js";
 import {
   element,
   number,
@@ -15,6 +16,7 @@ async function get(url, opts) {
   return data;
 }
 let meta,
+  assistant,
   view,
   clockSetting,
   sequence = 0,
@@ -80,6 +82,19 @@ function setEntities(names, label) {
     : "All · " + label;
 }
 function facts(report, query, showPage) {
+  const reveal = focus => {
+    const index = report.rows.findIndex((row) =>
+      row.entity === focus.entity && row.period === focus.period);
+    if (index < 0) return;
+    showPage(Math.floor(index / DISPLAY_LIMIT));
+    const row = el("#data").tBodies[0].rows[index % DISPLAY_LIMIT];
+    row.classList.add("highlight");
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "center" });
+    if (meta.evidence) evidence(focus, query);
+  };
+  assistant?.attach(report, selected, reveal);
   const box = el("#facts");
   box.replaceChildren();
   const c = report.comparison;
@@ -93,18 +108,7 @@ function facts(report, query, showPage) {
       const link = element("button", "Show matching row");
       link.type = "button";
       link.className = "link";
-      link.onclick = () => {
-        const index = report.rows.findIndex((row) =>
-          row.entity === fact.focus.entity && row.period === fact.focus.period);
-        if (index < 0) return;
-        showPage(Math.floor(index / DISPLAY_LIMIT));
-        const row = el("#data").tBodies[0].rows[index % DISPLAY_LIMIT];
-        row.classList.add("highlight");
-        row.tabIndex = -1;
-        row.focus({ preventScroll: true });
-        row.scrollIntoView({ block: "center" });
-        if (meta.evidence) evidence(fact.focus, query);
-      };
+      link.onclick = () => reveal(fact.focus);
       card.append(link);
     }
     box.append(card);
@@ -195,6 +199,7 @@ async function evidence(row, query) {
   }
 }
 async function render() {
+  assistant?.hide(el("#mode").value !== "preview");
   const token = ++sequence;
   evidenceSequence++;
   const query = queryFor(view);
@@ -269,6 +274,7 @@ async function render() {
 }
 try {
   meta = await get("/api/workspace");
+  assistant = setupAssistant(meta.assistant);
   el("h1").textContent = document.title = meta.name;
   el("#brand").textContent = meta.presentation.brand ?? meta.name;
   if (meta.presentation.accent)

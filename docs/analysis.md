@@ -270,3 +270,7 @@ Use this example when reporting findings. Include enough evidence to reproduce t
 - [ ] 激活后核对 report、context、evidence 和 CSV。如有不一致，立即回滚。
 - [ ] 对比只用等长且匹配的周期，以及相同的实体、指标、单位和时区。
 - [ ] 结论按“智能体输出约定”返回，不包含原始客户数据。
+
+## Verify an assistant response
+
+An agent should first reproduce the result from the report, export and permitted evidence. Then follow the [optional assistant workflow](assistant.md) using a synthetic copy of the case. Test one missing period, an observed zero, a changed grant and a mismatched citation. Reproduce the complete example with `npm run experiment`.

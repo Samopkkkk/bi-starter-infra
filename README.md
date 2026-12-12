@@ -16,6 +16,10 @@ npm start
 
 Open the local URL printed by the service. The synthetic preview contains three readings. In the summary, Group A totals 20 and Group B totals 15. Select a date range to apply it to the chart, table and CSV.
 
+## Optional Report assistant
+
+In a generated project, run `npm start -- --assistant mock` to try the offline simulation. Open **Report assistant** in Synthetic preview and ask for the current result, highest row or previous period. Run `npm run experiment` to reproduce the synthetic checks. The assistant defaults to off. [Configuration and review](docs/assistant.md) covers optional model access and evidence limits.
+
 ## Analyze a new source with an agent
 
 Start with the [data and API analysis workflow](docs/analysis.md). In the source checkout or generated project, run these commands on **authorized local JSON files**. The first example works with the bundled sample.
