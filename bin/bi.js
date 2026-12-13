@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createProject, refreshGuide, json, root } from "../src/project.js";
 import { openWorkspace } from "../src/service.js";
+import { agentFlow } from "../src/agent-flow.js";
 import { assistantOptions } from "../src/assistant.js";
 import { startLocal } from "../src/http.js";
 import { check, InputError } from "../src/catalog.js";
@@ -10,7 +11,7 @@ import { AnalysisError, analyzeApiFile, analyzeDataFile } from "../src/analysis.
 const [cmd, ...args] = process.argv.slice(2);
 const output = (x) => console.log(JSON.stringify(x, null, 2));
 const help =
-  'create "Customer name" "Introduction" [--out DIRECTORY] [--pack FILE] [--request UUID]\nstart [--port PORT] [--assistant off|mock|file] [--assistant-config ABSOLUTE_PATH] | info | guide [--check]\nstage CONFIG --base N | preview TOKEN VIEW | activate TOKEN --base N | rollback REVISION --base N\nimport SNAPSHOT [--draft TOKEN] [--publish]\nwarm [--mode live] [--start DATE --end DATE]\nanalyze-data FILE [--records PATH] | analyze-api FILE';
+  'create "Customer name" "Introduction" [--out DIRECTORY] [--pack FILE] [--request UUID]\nstart [--port PORT] [--assistant off|mock|file] [--assistant-config ABSOLUTE_PATH] | info | guide [--check]\nstage CONFIG --base N | preview TOKEN VIEW | activate TOKEN --base N | rollback REVISION --base N\nimport SNAPSHOT [--draft TOKEN] [--publish]\nwarm [--mode live] [--start DATE --end DATE]\nanalyze-data FILE [--records PATH] | analyze-api FILE\nagent-flow FILE [--records PATH] [--api FILE --operation "GET /path"] [--pack FILE | --config FILE] [--scope FILE] [--view ID --start DATE --end DATE]';
 // Positional count, options that take a value, flags and required options.
 // Project commands also accept --project DIRECTORY.
 const commands = {
@@ -26,8 +27,9 @@ const commands = {
   warm: [0, ["--mode", "--start", "--end"]],
   "analyze-data": [1, ["--records"]],
   "analyze-api": [1],
+  "agent-flow": [1, ["--records", "--api", "--operation", "--pack", "--config", "--scope", "--view", "--start", "--end"]],
 };
-const analysis = new Set(["analyze-data", "analyze-api"]);
+const analysis = new Set(["analyze-data", "analyze-api", "agent-flow"]);
 function usage(ok, message) {
   if (!ok) throw Object.assign(new InputError(message), { code: "usage" });
 }
@@ -71,7 +73,12 @@ async function main() {
   }
   const { options, positional } = parse();
   const opt = (k) => options[k];
-  // Analysis reads one local file and never touches a project or database.
+  // Analysis reads only the supplied local files and never opens a workspace database.
+  if (cmd === "agent-flow") {
+    const input = Object.fromEntries(Object.entries(options).map(([k, v]) => [k.slice(2), v]));
+    output(agentFlow(positional[0], input));
+    return;
+  }
   if (cmd === "analyze-data") {
     output(analyzeDataFile(positional[0], { records: opt("--records") }));
     return;

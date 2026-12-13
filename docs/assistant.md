@@ -39,6 +39,10 @@ The adapter appends `/responses` once. Remote services require HTTPS. Plain HTTP
 
 ## Workflow for an agent
 
+Use the [builder workflow](agent-flow.md) before enabling this panel. The builder works on authorized offline files. The panel sees only the current synthetic report and has no access to those files.
+
+When a question needs another view, require the user to select that permitted view first. Do not blend answers across different groups, release versions or date ranges. A failed or interrupted turn supplies no evidence to the next one. The current transport uses one complete JSON answer. If a host adds streaming, commit the result only after the matching completion, recheck all referenced grants and discard incomplete fragments.
+
 1. **Qualify the input.** Follow the [data and API workflow](analysis.md). Confirm the unit, observation key, population, timezone, authorization, pagination terminator and completeness rule. Check one group on a closed date by hand. Use artificial fixtures for assistant acceptance.
 2. **Freeze the question.** Confirm the active report, permitted groups, dates and release. A short-lived ticket binds this selection to the authenticated grant. Use the page filters to change scope. A question about something else needs clarification.
 3. **Plan and retrieve.** Classify a result, comparison, high or low row, coverage, definition or next check. A greeting, ambiguity or unsupported request produces no measurements. Recompute with the report engine on the server. Read the report and CSV under identical filters. Only inspect evidence with an evidence grant.

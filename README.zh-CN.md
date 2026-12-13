@@ -16,6 +16,16 @@ npm start
 
 打开终端输出的本地地址。合成预览有三条读数，A 组总计 20，B 组总计 15。选择日期范围后，图表、表格和 CSV 会使用相同的筛选条件。
 
+## 用 Agent 构建报表
+
+先读 [Agent 工作流](docs/agent-flow.md)，里面有可直接使用的中英文任务模板。从已获授权的本地 JSON 开始，检查接口、字段映射、分页、分组和日期覆盖。在源码或生成项目中都可以运行以下合成样例。
+
+```sh
+npm run --silent flow -- packs/generic.json --records sample --pack packs/generic.json --view summary --start 2026-01-06 --end 2026-01-06
+```
+
+结果应为 `needs_review`，因为 B 组缺少上期读数，样本也没有证明源数据已完整返回。传入 `--scope 文件路径` 可按独立分组清单和可选的记录总数核对整组缺报与范围外数据。按结果中的 `decision` 决定下一步。`blocked` 需要修正输入，`ready_for_dry_run` 表示可以进行本地试导入。该命令不联网、不打开工作区数据库，也不会激活报表。
+
 ## 可选报表助手
 
 默认关闭。在生成的项目中运行 `npm start -- --assistant mock`，打开合成预览下的 **Report assistant**。选择 A，将起止日期都设为 2026-01-06，提问“和上期比有什么变化？”。再勾选 B，检查缺测时是否暂停比较。运行 `npm run experiment` 可以复现实验。离线模式按规则选取证据。配置外部模型前请阅读[配置与验收流程](docs/assistant.md)。

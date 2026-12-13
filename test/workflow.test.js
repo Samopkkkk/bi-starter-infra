@@ -98,7 +98,12 @@ test("generate, qualify two pages, stage, reconcile preview and connected readin
       } } } } },
     } } },
   };
-  const api = cli("analyze-api", save("schema.json", spec));
+  const schema = save("schema.json", spec);
+  const api = cli("analyze-api", schema);
+  const handoff = cli("agent-flow", save("first.json", pages[0]), "--api", schema,
+    "--operation", "GET /readings", "--records", "page.rows");
+  assert.equal(handoff.decision, "blocked");
+  assert.ok(handoff.blockers.some(b => b.code === "incomplete"));
   assert.equal(api.offline, true);
   const operation = api.operations[0];
   assert.equal(operation.method, "GET");
@@ -135,6 +140,13 @@ test("generate, qualify two pages, stage, reconcile preview and connected readin
     { workspace: randomUUID() },
   ]) assert.equal(run("import", save("bad.json", { ...snapshot, ...invalid }), ...bind).status, 1);
   const source = save("snapshot.json", snapshot);
+  const qualified = cli("agent-flow", source, "--config", draft, "--view", "daily",
+    "--scope", save("scope.json", { groups: ["North-1", "South-2"], expectedRecords: 4 }),
+    "--start", "2026-03-08", "--end", "2026-03-08");
+  assert.equal(qualified.decision, "ready_for_dry_run");
+  assert.equal(qualified.windows.comparison, "matched");
+  assert.equal(qualified.windows.groups, 2);
+  t.diagnostic("Agent workflow blocked the partial page and qualified the reviewed four-record snapshot for a dry run.");
   assert.deepEqual(cli("import", source, "--draft", token), { published: false, observations: 4 });
   assert.equal(cli("import", source, ...bind).published, true);
   assert.equal(cli("info").version, 1);

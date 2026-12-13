@@ -1,6 +1,6 @@
 {
   "name": "bi-starter-infra",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -17,7 +17,8 @@
     "bi": "node bin/bi.js",
     "guide": "node bin/bi.js guide",
     "test": "node --test",
-    "experiment": "node --test test/workflow.test.js"
+    "experiment": "node --test test/workflow.test.js test/agent-flow.test.js",
+    "flow": "node bin/bi.js agent-flow"
   },
   "description": "Profile JSON data and OpenAPI documents offline, then generate a standalone SQLite dashboard with scoped reports.",
   "license": "MIT",
@@ -29,9 +30,11 @@
     "README.zh-CN.md",
     "LICENSE",
     "bin/bi.js",
+    "docs/agent-flow.md",
     "docs/analysis.md",
     "docs/assistant.md",
     "packs/generic.json",
+    "src/agent-flow.js",
     "src/analysis.js",
     "src/assistant-facts.js",
     "src/assistant-provider.js",
@@ -42,6 +45,7 @@
     "src/report.js",
     "src/service.js",
     "templates/project.ignore",
+    "test/agent-flow.test.js",
     "test/analysis.test.js",
     "test/assistant-provider.test.js",
     "test/assistant.test.js",

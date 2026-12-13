@@ -1,6 +1,6 @@
 # Data and API analysis workflow
 
-Use these commands before connecting a new source.
+The [agent workflow](agent-flow.md) covers intake, approval boundaries and delivery. Use these two profilers to inspect a source. Then run `npm run --silent flow -- FILE` with the reviewed operation and contract to check them together. Keep the raw API page and the consolidated snapshot separate.
 
 ```sh
 npm run --silent bi -- analyze-data FILE [--records PATH]

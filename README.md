@@ -16,6 +16,16 @@ npm start
 
 Open the local URL printed by the service. The synthetic preview contains three readings. In the summary, Group A totals 20 and Group B totals 15. Select a date range to apply it to the chart, table and CSV.
 
+## Build a report with an agent
+
+Start with [the agent workflow](docs/agent-flow.md) for the task prompt, evidence checks and release steps. Try the local preflight in the starter or a generated project.
+
+```sh
+npm run --silent flow -- packs/generic.json --records sample --pack packs/generic.json --view summary --start 2026-01-06 --end 2026-01-06
+```
+
+Expect `needs_review` because group B has no prior reading and the sample does not establish source closure. Use `--scope FILE` with an independent group list and optional record count to catch whole missing groups. Branch on `decision`. Resolve `blocked` before proceeding. `ready_for_dry_run` permits local validation only. The command never opens a workspace database, calls a remote service or activates a report.
+
 ## Optional Report assistant
 
 In a generated project, run `npm start -- --assistant mock` to try the offline simulation. Open **Report assistant** in Synthetic preview and ask for the current result, highest row or previous period. Run `npm run experiment` to reproduce the synthetic checks. The assistant defaults to off. [Configuration and review](docs/assistant.md) covers optional model access and evidence limits.
